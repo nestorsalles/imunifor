@@ -1,0 +1,68 @@
+# .htaccess for imunifor one‑page site
+
+# ------------------------------------------------------------
+# 1) Force HTTPS (301 redirect)
+# ------------------------------------------------------------
+RewriteEngine On
+RewriteCond %{HTTPS} off [OR]
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+# ------------------------------------------------------------
+# 2) Canonical host – redirect www to non‑www (301)
+# ------------------------------------------------------------
+RewriteCond %{HTTP_HOST} ^www\.(.*)$ [NC]
+RewriteRule ^(.*)$ https://%1%{REQUEST_URI} [R=301,L]
+
+# ------------------------------------------------------------
+# 3) Custom 404 – return to home (one‑page site)
+# ------------------------------------------------------------
+ErrorDocument 404 /index.html
+
+# ------------------------------------------------------------
+# 4) GZIP / Deflate compression (mod_deflate)
+# ------------------------------------------------------------
+<IfModule mod_deflate.c>
+  # HTML, XML, CSS, JS, SVG, JSON
+  AddOutputFilterByType DEFLATE text/html text/xml text/plain text/css text/javascript application/javascript application/json image/svg+xml
+</IfModule>
+
+# ------------------------------------------------------------
+# 5) Browser caching – cache busting rules
+# ------------------------------------------------------------
+<IfModule mod_expires.c>
+  ExpiresActive On
+
+  # Images & media – 1 month
+  ExpiresByType image/jpeg "access plus 1 month"
+  ExpiresByType image/png "access plus 1 month"
+  ExpiresByType image/webp "access plus 1 month"
+  ExpiresByType image/svg+xml "access plus 1 month"
+
+  # CSS & JS – 1 week
+  ExpiresByType text/css "access plus 1 week"
+  ExpiresByType application/javascript "access plus 1 week"
+  ExpiresByType application/x-javascript "access plus 1 week"
+
+  # HTML – no cache (must‑revalidate)
+  ExpiresByType text/html "access plus 0 seconds"
+</IfModule>
+
+# Ensure HTML is never cached even if mod_expires missed it
+<IfModule mod_headers.c>
+  <FilesMatch "\.html$">
+    Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+  </FilesMatch>
+</IfModule>
+
+# ------------------------------------------------------------
+# 6) Anchor‑only link hygiene (no external or folder paths)
+# ------------------------------------------------------------
+# This section does NOT rewrite anything – it merely documents the rule.
+# All internal navigation must use href="#section-id". If any accidental
+# relative paths exist they will be caught by a simple regex check in the
+# build process (outside of .htaccess). No further action needed here.
+
+# End of .htaccess
